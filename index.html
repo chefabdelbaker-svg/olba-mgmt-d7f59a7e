@@ -2756,7 +2756,7 @@ function psBar(){if(1)return '';const mt=myT(),ps=[...new Set(mt.map(t=>t.p))].f
 
 /* Aperçu « Voir comme » = lecture seule : message clair au lieu de « Could not save » */
 {const _al=window.alert.bind(window);window.alert=function(m){try{if(me&&me.pv&&/Could not save|Enregistrement impossible|تعذر الحفظ/.test(String(m)))m=LX('Tu es en mode « Voir comme » : c\'est en lecture seule. Clique « ✕ Quitter », puis refais l\'action avec ton propre profil.','You are in "View as" mode, which is read-only. Click "✕ Exit", then redo the action with your own profile.','وضع المعاينة للقراءة فقط. اضغط خروج ثم أعد المحاولة.')}catch(e){report(e)}return _showAlert(m)}}
-const BUILD='20261203b';
+const BUILD='20261203c';
 let _bchk=0;async function buildCheck(){if(document.hidden||Date.now()-_bchk<120000)return;_bchk=Date.now();try{const r=await fetch(location.pathname+'?b='+Date.now(),{cache:'no-store',headers:{Range:'bytes=0-2047'}});if(!r.ok)return;const t=await r.text(),m=t.match(/name="olba-build" content="([^"]+)"/)||t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD){const a=document.activeElement;if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))return;const _busy=(()=>{try{if(SV.busy||SV.f.photo||SV.f.ref||SV.f.amount)return true;return Object.values(ATT.up).some(l=>l&&l.length)||MIS.busyPh||(MIS.show&&((MIS.f.descr||'').trim()||MIS.f.photos.length))||Object.values(MIS.qf).some(f=>f&&(f.open||f.file||f.vendor||f.amount))}catch(_){return false}})();if(_busy)return;if(_bfresh){location.reload();return}if(!document.getElementById('nvb')){const d=document.createElement('div');d.id='nvb';d.style.cssText='position:fixed;bottom:14px;inset-inline:14px;z-index:99999;background:#3E211B;color:#fff;padding:10px 14px;border-radius:12px;display:flex;gap:10px;align-items:center;justify-content:space-between;box-shadow:0 4px 18px #0005';d.innerHTML='<span>🔄 '+(lang==='ar'?'إصدار جديد متاح':lang==='en'?'New version available':'Nouvelle version disponible')+'</span><button class="b" onclick="location.reload()">'+(lang==='ar'?'تحديث':lang==='en'?'Refresh':'Actualiser')+'</button>';document.body.appendChild(d)}}}catch(_){report(_)}}
 setInterval(buildCheck,180000);let _bfresh=false;document.addEventListener('visibilitychange',()=>{if(document.hidden){_hid=Date.now()}else{_bfresh=Date.now()-(_hid||Date.now())>60000;buildCheck();_bfresh=false}});let _hid=0;
 function goDep(t,k){EMBS[t]=k;go(t)}
@@ -4317,7 +4317,7 @@ const slsBar=(v,mx,c)=>`<div style="background:#eee;border-radius:6px;height:14p
 
 /* ===== Daily tracks : tous les rapports du jour, un seul onglet (Direction) ===== */
 
-const DTK0='2026-12-01',DTKDEF=['Rima','Chef Omar','Sayed','Hafiz','Hamza','Ossama','Kyrt','Manar','Finance'];
+const DTK0='2026-12-01',DTKDEF=['Rima','Chef Omar','Hafiz','Hamza','Ossama','Kyrt','Manar','Finance'];
 function dtkExp(){try{const x=JSON.parse(localStorage.getItem('olba_dtk_ex')||'null');if(Array.isArray(x))return DTKDEF.filter(w=>!x.includes(w))}catch(_){}return DTKDEF.slice()}
 function dtkExcl(w){try{let x=JSON.parse(localStorage.getItem('olba_dtk_ex')||'[]');if(!Array.isArray(x))x=[];x=x.includes(w)?x.filter(k=>k!==w):x.concat([w]);localStorage.setItem('olba_dtk_ex',JSON.stringify(x))}catch(_){}render()}
 const dtkFl=r=>(r.done||'').trim()||(r.plan||'').trim()||(r.arr||'').trim()||(r.dep||'').trim();
