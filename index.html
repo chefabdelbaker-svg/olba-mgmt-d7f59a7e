@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr" dir="ltr"><head><meta name="olba-build" content="20261204a"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="fr" dir="ltr"><head><meta name="olba-build" content="20261204b"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>OLBA Management</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#2b2118"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="OLBA"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
@@ -2757,7 +2757,7 @@ function psBar(){if(1)return '';const mt=myT(),ps=[...new Set(mt.map(t=>t.p))].f
 
 /* Aperçu « Voir comme » = lecture seule : message clair au lieu de « Could not save » */
 {const _al=window.alert.bind(window);window.alert=function(m){try{if(me&&me.pv&&/Could not save|Enregistrement impossible|تعذر الحفظ/.test(String(m)))m=LX('Tu es en mode « Voir comme » : c\'est en lecture seule. Clique « ✕ Quitter », puis refais l\'action avec ton propre profil.','You are in "View as" mode, which is read-only. Click "✕ Exit", then redo the action with your own profile.','وضع المعاينة للقراءة فقط. اضغط خروج ثم أعد المحاولة.')}catch(e){report(e)}return _showAlert(m)}}
-const BUILD='20261204a';
+const BUILD='20261204b';
 let _bchk=0;async function buildCheck(){if(document.hidden||Date.now()-_bchk<120000)return;_bchk=Date.now();try{const r=await fetch(location.pathname+'?b='+Date.now(),{cache:'no-store',headers:{Range:'bytes=0-2047'}});if(!r.ok)return;const t=await r.text(),m=t.match(/name="olba-build" content="([^"]+)"/)||t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD){const a=document.activeElement;if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))return;const _busy=(()=>{try{if(SV.busy||SV.f.photo||SV.f.ref||SV.f.amount)return true;return Object.values(ATT.up).some(l=>l&&l.length)||MIS.busyPh||(MIS.show&&((MIS.f.descr||'').trim()||MIS.f.photos.length))||Object.values(MIS.qf).some(f=>f&&(f.open||f.file||f.vendor||f.amount))}catch(_){return false}})();if(_busy)return;if(_bfresh){location.reload();return}if(!document.getElementById('nvb')){const d=document.createElement('div');d.id='nvb';d.style.cssText='position:fixed;bottom:14px;inset-inline:14px;z-index:99999;background:#3E211B;color:#fff;padding:10px 14px;border-radius:12px;display:flex;gap:10px;align-items:center;justify-content:space-between;box-shadow:0 4px 18px #0005';d.innerHTML='<span>🔄 '+(lang==='ar'?'إصدار جديد متاح':lang==='en'?'New version available':'Nouvelle version disponible')+'</span><button class="b" onclick="location.reload()">'+(lang==='ar'?'تحديث':lang==='en'?'Refresh':'Actualiser')+'</button>';document.body.appendChild(d)}}}catch(_){report(_)}}
 setInterval(buildCheck,180000);let _bfresh=false;document.addEventListener('visibilitychange',()=>{if(document.hidden){_hid=Date.now()}else{_bfresh=Date.now()-(_hid||Date.now())>60000;buildCheck();_bfresh=false}});let _hid=0;
 function goDep(t,k){EMBS[t]=k;go(t)}
@@ -4340,45 +4340,66 @@ function dtkHome(){if(!me||!['Direction','Sayed'].includes(me.who)||me.pv)return
  ${miss.length?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0">${miss.map(w=>`<button class="btn" onclick="dtkRemind('${esc(w).replace(/'/g,'')}',event,'${gp[w].map(dtkDL).join(', ')}')" title="${LX('Relancer','Remind','تذكير')} : ${gp[w].map(dtkDL).join(', ')}">🔔 ${esc(pnm(w))} <small>${gp[w].length}</small></button><button class="btn" onclick="dtkMsg('${esc(w).replace(/'/g,'')}','')" title="Message">💬</button>`).join('')}${miss.length>1?`<button class="b" onclick="dtkRemindAll()">🔔 ${LX('Relancer tous','Remind all','تذكير الجميع')}</button>`:''}</div>`:''}
  ${tr.slice(0,4).map(row).join('')}</div>`}
 /* ===== Food cost sorting : liste commune (Chef Omar, Saïd, Direction) ===== */
-const FCS={ok:false,busy:false,err:false,items:[],rec:[],f:'all',q:'',sv:{}};
+const FCS={ok:false,busy:false,err:false,items:[],rec:[],f:'all',q:'',sv:{},keep:new Set(),u:'',bad:{},ld:false};
 const FCSCATS=['1 · Recipe','2 · Product packaging','3 · Customer service','4 · Production','5 · R&D / Tests','6 · To check'];
+const FCSEX=['ingredient of a product or sub-recipe','cup, lid, cup holder, box, bag','sticks, cutlery, stirrers, wet wipes','cling film, baking paper, piping bags','used for trials of new products','not sure, or a possible count error'];
 const FCS_OPEN=false;/* false = visible par Direction seulement (test) ; true = Chef Omar, Saïd, Ahmed aussi */
 const fcsVis=()=>!!me&&!me.pv&&(FCS_OPEN?['Direction','Sayed','Chef Omar','Ahmed'].includes(me.who):me.who==='Direction');
 const fcsEd=()=>fcsVis()&&['Direction','Sayed','Chef Omar'].includes(me.who);
-const fcsDone=r=>!!r.choice&&(r.choice[0]!=='1'||!!r.r1);
-async function fcsLoad(){if(FCS.busy||!fcsVis())return;FCS.busy=true;try{const j=await rpc('fcs_list',{p_who:me.who,p_pin:me.pin});FCS.items=j.items||[];FCS.rec=j.recipes||[];FCS.ok=true;FCS.err=false}catch(e){report(e);FCS.err=true;FCS.ok=true}FCS.busy=false;if(tab==='fcs'||tab==='home')render()}
-function fcsStat(){const n=FCS.items.length,d=FCS.items.filter(fcsDone).length;return{n,d,t:n-d,sar:FCS.items.reduce((s,r)=>s+(+r.amount||0),0),sd:FCS.items.filter(fcsDone).reduce((s,r)=>s+(+r.amount||0),0)}}
+const fcsDone=r=>!!r.choice&&r.choice[0]!=='6'&&(r.choice[0]!=='1'||!!r.r1);
+const fcsN=s=>Math.round(+s||0).toLocaleString('en-US');
+const fcsCanon=x=>{const n=v=>String(v||'').toLowerCase().replace(/\s+/g,' ').trim();return FCS.rec.find(y=>n(y)===n(x))||''};
+function fcsReset(){if(FCS.u!==(me&&me.who)){Object.assign(FCS,{u:me?me.who:'',ok:false,busy:false,err:false,items:[],rec:[],sv:{},keep:new Set(),bad:{},q:'',f:'all'})}}
+const fcsTyping=()=>{const a=document.activeElement;return !!(a&&a.id&&/^fc-(r\d|m)-/.test(a.id))};
+async function fcsLoad(quiet){fcsReset();if(FCS.busy||!fcsVis())return;FCS.busy=true;FCS.ld=!!FCS.ok;if(FCS.ld&&tab==='fcs'&&!quiet)fcsTop();try{const j=await rpc('fcs_list',{p_who:me.who,p_pin:me.pin});FCS.items=j.items||[];FCS.rec=j.recipes||[];FCS.ok=true;FCS.err=false}catch(e){report(e);FCS.err=true;FCS.ok=true}FCS.busy=false;FCS.ld=false;if((tab==='fcs'||tab==='home')&&!fcsTyping()&&!Object.keys(FCS.sv).length)render()}
+function fcsStat(){const it=FCS.items,dn=it.filter(fcsDone);return{n:it.length,d:dn.length,t:it.length-dn.length,chk:it.filter(r=>r.choice&&r.choice[0]==='6').length,sar:it.reduce((s,r)=>s+(+r.amount||0),0),sd:dn.reduce((s,r)=>s+(+r.amount||0),0)}}
 function fcsBadge(){if(!FCS.ok&&!FCS.busy&&fcsVis())fcsLoad();if(!FCS.ok||FCS.err)return '';const s=fcsStat();return s.t?`<span class="badge">${s.t}</span>`:''}
-const fcsWho=r=>r.by_who?(esc(pnm(r.by_who))+' · '+esc(new Date(r.at).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}))):'';
-function fcsHome(){if(!fcsVis())return '';if(!FCS.ok){if(!FCS.busy)fcsLoad();return ''}if(FCS.err||!FCS.items.length)return '';const s=fcsStat(),p=s.n?Math.round(s.d/s.n*100):0;if(s.t===0&&!['Direction','Sayed'].includes(me.who))return '';
- return `<div class="card" style="border-inline-start:4px solid #C9A24B;margin:0 0 8px;padding:10px 12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>🧮 Food cost sorting</b><button class="b" onclick="go('fcs')">${s.t?'Open the list':'See the list'} ›</button></div>
- <p class="hint" style="margin:4px 0">${s.d} / ${s.n} items classified · ${s.t} to do · SAR ${Math.round(s.sd).toLocaleString('en-US')} of ${Math.round(s.sar).toLocaleString('en-US')}</p>
- <div style="height:8px;background:#eadfce;border-radius:6px;overflow:hidden"><div style="width:${p}%;height:100%;background:#C9A24B"></div></div></div>`}
-async function fcsSave(id){if(!fcsEd()||FCS.sv[id])return;const g=k=>(document.getElementById('fc-'+k+'-'+id)||{}).value||'';const c=g('c'),r=[g('r1').trim(),g('r2').trim(),g('r3').trim()],cm=g('m');
- if(c&&c[0]==='1'){for(const x of r){if(x&&!FCS.rec.includes(x)){alert('"'+x+'" is not in the recipe list. Please pick the exact name from the dropdown list.');return}}}
- FCS.sv[id]=1;try{const row=await rpc('fcs_set',{p_who:me.who,p_pin:me.pin,p_id:id,p_choice:c||null,p_r1:r[0]||null,p_r2:r[1]||null,p_r3:r[2]||null,p_comment:cm||null});const i=FCS.items.findIndex(x=>x.id===id);if(i>=0)FCS.items[i]=Object.assign(FCS.items[i],row);toast('Saved')}catch(e){report(e);alert('Not saved. Please check your connection and try again.')}delete FCS.sv[id];render()}
-function fcsView(){if(!fcsVis())return '<p class="hint">No access.</p>';if(!FCS.ok&&!FCS.busy)fcsLoad();if(!FCS.ok)return '<p class="hint">Loading…</p>';if(FCS.err)return `<p class="hint">Could not load the list.</p><button class="b" onclick="FCS.ok=false;FCS.err=false;fcsLoad()">Retry</button>`;
- const s=fcsStat(),p=s.n?Math.round(s.d/s.n*100):0,q=FCS.q.toLowerCase(),ed=fcsEd();
- let rows=FCS.items.filter(r=>FCS.f==='all'||(FCS.f==='todo'?!fcsDone(r):fcsDone(r))).filter(r=>!q||(r.name+' '+(r.stock_cat||'')).toLowerCase().includes(q));
- const chip=(k,l)=>`<button class="chp${FCS.f===k?' on':''}" onclick="FCS.f='${k}';render()">${l}</button>`;
- const card=r=>{const dn=fcsDone(r),isR=r.choice&&r.choice[0]==='1';
-  return `<div class="card" style="margin:0 0 8px;padding:10px 12px;border-inline-start:4px solid ${dn?'#2f7f74':'#C9A24B'}">
-  <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>#${r.id} ${esc(r.name)}</b><span class="hint">SAR ${Math.round(r.amount).toLocaleString('en-US')}</span></div>
-  <div class="hint" style="margin:2px 0">${esc(r.stock_cat||'')} · ${esc(r.qty_txt||'')} used in November${r.suggestion?` · suggestion: <i>${esc(r.suggestion)}</i>`:''}</div>
-  <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0">
-   <select id="fc-c-${r.id}" ${ed?'':'disabled'} onchange="fcsSave(${r.id})" style="flex:1;min-width:200px"><option value="">— Choose a category —</option>${FCSCATS.map(c=>`<option${r.choice===c?' selected':''}>${esc(c)}</option>`).join('')}</select>
-  </div>
-  ${isR?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0">${[1,2,3].map(k=>`<input id="fc-r${k}-${r.id}" list="fc-rl" ${ed?'':'disabled'} value="${esc(r['r'+k]||'')}" placeholder="Recipe ${k}${k>1?' (if needed)':''}" onchange="fcsSave(${r.id})" style="flex:1;min-width:200px">`).join('')}</div>`:''}
-  <input id="fc-m-${r.id}" ${ed?'':'disabled'} value="${esc(r.comment||'')}" placeholder="Comment (optional)" maxlength="500" onchange="fcsSave(${r.id})" style="width:100%;margin-top:4px">
-  <div class="hint" style="margin-top:4px">${dn?'✅ ':'⏳ '}${r.by_who?`Last edit: ${fcsWho(r)}`:'Not classified yet'}${isR&&!r.r1?' · <b>pick the recipe</b>':''}</div></div>`};
- return `<div class="card" style="padding:12px;margin:0 0 10px;border-inline-start:4px solid #C9A24B"><b>🧮 Food cost sorting</b>
-  <p class="hint" style="margin:6px 0">55 stock items were used in November but are in no recipe. Pick a category for each; if it is a recipe, pick the exact recipe name from the list. Both lists are shared: you work on the same page and every line shows who edited it last. It saves automatically.</p>
-  <p style="margin:4px 0"><b>${s.d} / ${s.n}</b> classified · SAR ${Math.round(s.sd).toLocaleString('en-US')} of ${Math.round(s.sar).toLocaleString('en-US')}</p>
-  <div style="height:8px;background:#eadfce;border-radius:6px;overflow:hidden"><div style="width:${p}%;height:100%;background:#C9A24B"></div></div>
-  <div class="hint" style="margin-top:6px"><b>1 Recipe</b> = ingredient (raw-material food cost) · <b>2 Packaging</b> = cup, lid, box · <b>3 Customer service</b> = sticks, cutlery, wipes · <b>4 Production</b> = cling film, baking paper, aprons · <b>5 R&D</b> = trials · <b>6 To check</b> = not sure</div></div>
-  <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 8px">${chip('all','All ('+s.n+')')}${chip('todo','To do ('+s.t+')')}${chip('done','Done ('+s.d+')')}<input value="${esc(FCS.q)}" placeholder="Search an item…" onchange="FCS.q=this.value;render()" style="flex:1;min-width:140px"><button class="b2o" onclick="FCS.ok=false;fcsLoad()">↻ Refresh</button></div>
+const fcsWho=r=>esc(pnm(r.by_who))+' · '+esc(new Date(r.at).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}));
+function fcsHome(){if(!fcsVis())return '';if(!FCS.ok){if(!FCS.busy)fcsLoad();return ''}
+ if(FCS.err)return `<div class="card" style="border-inline-start:4px solid var(--gold);margin:0 0 8px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px"><span>🧮 Food cost sorting · could not load</span><button class="b2o" onclick="FCS.ok=false;FCS.err=false;render();fcsLoad()">Retry</button></div>`;
+ if(!FCS.items.length)return '';const s=fcsStat(),p=s.n?Math.round(s.d/s.n*100):0;
+ return `<div class="card" style="border-inline-start:4px solid var(--gold);margin:0 0 8px;padding:10px 12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>🧮 Food cost sorting</b><button class="b" onclick="go('fcs')">${s.t?'Open the list':'See the list'} ›</button></div>
+ <p class="hint" style="margin:4px 0">${s.d} / ${s.n} items classified · ${s.t} to do${s.chk?` (${s.chk} to check)`:''} · SAR ${fcsN(s.sd)} of ${fcsN(s.sar)}</p>
+ <div style="height:8px;background:#eadfce;border-radius:6px;overflow:hidden"><div style="width:${p}%;height:100%;background:var(--gold)"></div></div></div>`}
+function fcsCard(r){const ed=fcsEd(),dn=fcsDone(r),isR=r.choice&&r.choice[0]==='1',bad=FCS.bad[r.id],sv=FCS.sv[r.id],ci=FCSCATS.indexOf(r.choice);
+ return `<div class="card" id="fc-card-${+r.id}" style="margin:0 0 8px;padding:10px 12px;border-inline-start:4px solid ${bad?'#b3261e':dn?'#2f7f74':'var(--gold)'};${sv?'opacity:.6':''}">
+ <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>#${+r.id} ${esc(r.name)}</b><span class="hint">SAR ${fcsN(r.amount)}</span></div>
+ <div class="hint" style="margin:2px 0">${esc(r.stock_cat||'')} · ${esc(r.qty_txt||'')} used in November${r.suggestion?` · suggestion: <i>${esc(r.suggestion)}</i>`:''}</div>
+ <div style="margin:6px 0"><select id="fc-c-${+r.id}" aria-label="Category" ${ed?'':'disabled'} onchange="fcsSave(${+r.id})" style="width:100%"><option value="">— Choose a category —</option>${FCSCATS.map(c=>`<option${r.choice===c?' selected':''}>${esc(c)}</option>`).join('')}</select>
+ ${ci>=0?`<div class="hint" style="margin-top:2px">${esc(FCSEX[ci])}</div>`:''}</div>
+ ${isR?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0">${[1,2,3].map(k=>`<input id="fc-r${k}-${+r.id}" list="fc-rl" aria-label="Recipe ${k}" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" ${ed?'':'disabled'} value="${esc(r['r'+k]||'')}" placeholder="Recipe ${k}${k>1?' (if needed)':''}" onchange="fcsSave(${+r.id})" style="flex:1 1 140px;min-width:0">`).join('')}</div>`:''}
+ <input id="fc-m-${+r.id}" aria-label="Comment" ${ed?'':'disabled'} value="${esc(r.comment||'')}" placeholder="Comment (optional)" maxlength="500" onchange="fcsSave(${+r.id})" style="width:100%;margin-top:4px">
+ <div class="hint" id="fc-st-${+r.id}" style="margin-top:4px">${bad?`<b style="color:#b3261e">Not saved · ${esc(bad)}</b> <button class="b2o" onclick="fcsSave(${+r.id})">Retry</button>`:sv?'Saving…':(dn?'✅ ':'⏳ ')+(r.by_who?`Saved · last edit: ${fcsWho(r)}`:'Not done yet')+(isR&&!r.r1?' · <b>choose a recipe from the list</b>':'')+(r.choice&&r.choice[0]==='6'?' · to check':'')}</div></div>`}
+function fcsRows(){const q=FCS.q.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');let rows=FCS.items.filter(r=>FCS.f==='all'||FCS.keep.has(r.id)||(FCS.f==='todo'?!fcsDone(r):fcsDone(r))).filter(r=>!q||(r.id+' '+r.name+' '+(r.stock_cat||'')+' '+(r.suggestion||'')+' '+(r.comment||'')).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').includes(q));
+ return rows.length?rows.map(fcsCard).join(''):(FCS.q?`<p class="hint">No item matches “${esc(FCS.q)}”. <button class="b2o" onclick="FCS.q='';render()">Clear</button></p>`:!FCS.items.length?'<p class="hint">No items to classify.</p>':FCS.f==='todo'?`<p class="hint">All ${FCS.items.length} items are classified. Thank you!</p>`:'<p class="hint">Nothing here.</p>')}
+function fcsTopHtml(){const s=fcsStat(),p=s.n?Math.round(s.d/s.n*100):0,chip=(k,l)=>`<button class="chp${FCS.f===k?' on':''}" onclick="FCS.f='${k}';FCS.keep=new Set();render()">${l}</button>`;
+ return `<div id="fc-top" style="position:sticky;top:0;z-index:5;background:var(--bg,#faf6ee);padding:6px 0 4px"><p style="margin:0 0 4px"><b>${s.d} / ${s.n}</b> classified${s.chk?` · ${s.chk} to check`:''} · SAR ${fcsN(s.sd)} of ${fcsN(s.sar)}${FCS.ld?' · refreshing…':''}</p>
+ <div style="height:8px;background:#eadfce;border-radius:6px;overflow:hidden"><div style="width:${p}%;height:100%;background:var(--gold)"></div></div>
+ <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0 0">${chip('all','All ('+s.n+')')}${chip('todo','To do ('+s.t+')')}${chip('done','Done ('+s.d+')')}<input type="search" enterkeyhint="search" value="${esc(FCS.q)}" placeholder="Search an item…" oninput="fcsSearch(this.value)" style="flex:1 1 140px;min-width:0"><button class="b2o" onclick="fcsRefresh()">↻ Refresh</button></div></div>`}
+function fcsTop(){const e=document.getElementById('fc-top');if(!e)return;const q=e.querySelector('input[type=search]'),foc=document.activeElement===q,v=q?q.value:'';const t=document.createElement('div');t.innerHTML=fcsTopHtml();e.replaceWith(t.firstElementChild);if(foc){const n=document.querySelector('#fc-top input[type=search]');if(n){n.focus();try{n.setSelectionRange(v.length,v.length)}catch(_){}}}}
+function fcsPaint(id){const el=document.getElementById('fc-card-'+id),r=FCS.items.find(x=>x.id===id);if(!el||!r)return;const t=document.createElement('div');t.innerHTML=fcsCard(r);el.replaceWith(t.firstElementChild);fcsTop();const h=document.querySelector('.dtkh');}
+let _fcsT=0;function fcsSearch(v){FCS.q=v;clearTimeout(_fcsT);_fcsT=setTimeout(()=>{const l=document.getElementById('fc-list');if(l)l.innerHTML=fcsRows()},150)}
+function fcsRefresh(){if(Object.keys(FCS.sv).length){toast('Saving…');return}FCS.keep=new Set();fcsLoad()}
+async function fcsSave(id){if(!fcsEd())return;if(FCS.sv[id]){FCS.sv[id]=2;return}
+ const it=FCS.items.find(x=>x.id===id);if(!it)return;const el=k=>document.getElementById('fc-'+k+'-'+id),g=k=>(el(k)||{}).value||'';const c=g('c'),cm=g('m').trim();let r=[g('r1'),g('r2'),g('r3')].map(x=>x.trim());
+ if(it.choice&&it.choice[0]==='1'&&c&&c[0]!=='1'&&(it.r1||it.r2||it.r3)&&!confirm('Changing the category will remove the recipes you picked for this item. Continue?')){el('c').value=it.choice;return}
+ if(c&&c[0]==='1'){for(let k=0;k<3;k++){if(!r[k])continue;const cn=fcsCanon(r[k]);if(!cn){FCS.bad[id]='“'+r[k]+'” is not in the recipe list. Choose a name from the list.';const e=el('r'+(k+1));if(e)e.value=it['r'+(k+1)]||'';fcsPaintKeep(id);return}r[k]=cn}
+  r=r.filter((x,i)=>x&&r.indexOf(x)===i);while(r.length<3)r.push('')}else r=['','',''];
+ delete FCS.bad[id];FCS.sv[id]=1;FCS.keep.add(id);fcsPaintKeep(id);
+ try{const res=await rpc('fcs_set',{p_who:me.who,p_pin:me.pin,p_id:id,p_choice:c||null,p_r1:r[0]||null,p_r2:r[1]||null,p_r3:r[2]||null,p_comment:cm||null});const row=res&&res.row?res.row:res;const i=FCS.items.findIndex(x=>x.id===id);if(i>=0)FCS.items[i]=Object.assign(FCS.items[i],row)}
+ catch(e){report(e);FCS.bad[id]=/bad_recipe/.test(String(e&&e.message))?'recipe not recognised':'check your connection';}
+ const again=FCS.sv[id]===2;delete FCS.sv[id];if(again&&!FCS.bad[id]){return fcsSave(id)}if(FCS.bad[id]){fcsPaintKeep(id);return}fcsPaint(id)}
+function fcsPaintKeep(id){const el=document.getElementById('fc-card-'+id);if(!el)return;const r=FCS.items.find(x=>x.id===id);if(!r)return;const st=document.getElementById('fc-st-'+id);el.style.opacity=FCS.sv[id]?'.6':'';el.style.borderInlineStartColor=FCS.bad[id]?'#b3261e':'';if(st)st.innerHTML=FCS.bad[id]?`<b style="color:#b3261e">Not saved · ${esc(FCS.bad[id])}</b> <button class="b2o" onclick="fcsSave(${+id})">Retry</button>`:FCS.sv[id]?'Saving…':''}
+function fcsView(){fcsReset();if(!fcsVis())return '<p class="hint">No access.</p>';if(!FCS.ok&&!FCS.busy)fcsLoad();if(!FCS.ok)return '<p class="hint">Loading…</p>';if(FCS.err)return `<p class="hint">Could not load the list.</p><button class="b" onclick="FCS.ok=false;FCS.err=false;render();fcsLoad()">Retry</button>`;
+ const s=fcsStat();
+ return `<div class="card" style="padding:12px;margin:0 0 8px;border-inline-start:4px solid var(--gold)"><b>🧮 Food cost sorting</b>
+  <p class="hint" style="margin:6px 0">${s.n} stock items were used in the last month but are in no recipe. For each one, choose a category; if it is a recipe, choose the exact recipe name from the list. Everyone works on the same list, and each line shows who edited it last. It saves automatically.</p>
+  <details><summary class="hint" style="cursor:pointer">What do the categories mean?</summary><div class="hint" style="margin-top:4px">${FCSCATS.map((c,i)=>`<div><b>${esc(c)}</b> — ${esc(FCSEX[i])}</div>`).join('')}</div></details></div>
+  ${fcsTopHtml()}
   <datalist id="fc-rl">${FCS.rec.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
-  ${rows.length?rows.map(card).join(''):'<p class="hint">Nothing here.</p>'}`}
+  <div id="fc-list">${fcsRows()}</div>`}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tab==='fcs'&&fcsVis()&&!FCS.busy&&!fcsTyping()&&!Object.keys(FCS.sv).length)fcsLoad(true)});
+setInterval(()=>{if(!document.hidden&&tab==='fcs'&&fcsVis()&&FCS.ok&&!FCS.err&&!FCS.busy&&!fcsTyping()&&!Object.keys(FCS.sv).length)fcsLoad(true)},60000);
 const DTK={d:'dec',w:'',lg:{ok:false,busy:false,rows:[]}};
 function dtkMsg(w,txt){MS.txt=txt||'';msgOpen(w)}
 const dtkWhy=(w,days)=>"Hi "+pnm(w)+", I did not receive your daily report for "+days+". Can you tell me why? Thanks.";
