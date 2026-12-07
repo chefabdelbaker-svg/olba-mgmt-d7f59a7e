@@ -48,6 +48,41 @@ function draw(){nav();const m=document.getElementById('m');if(ERR){m.innerHTML=`
  else if(tab==='use'){const r=S.res;m.innerHTML=`<div class="card"><h3>Consommation théorique</h3><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="date" value="${S.from}" max="${today()}" onchange="S.from=this.value"><span>→</span><input type="date" value="${S.to}" max="${today()}" onchange="S.to=this.value"><button class="b" onclick="theo().catch(e=>alert('Calcul impossible (92 jours max).'))">Calculer</button></div>
   ${r?`<p class="hint">${r.days} jour(s) de ventes dans la période${r.nr.length?` · <span class="bad">${r.nr.length} produit(s) sans recette ignoré(s)</span>`:''}</p><div class="sc"><table><tr><th>Article</th><th>Théorique</th><th>Stock actuel</th><th>Reste théorique*</th></tr>${Object.values(r.out).sort((a,b)=>b.q-a.q).slice(0,150).map(o=>{const it=I.find(i=>i.code===o.sc);const cur=it?+it.cur_qty||0:null;return `<tr><td>${esc(o.name)}</td><td>${o.q.toFixed(2)} ${it?esc(it.unit):''}</td><td>${it?cur.toFixed(1):'–'}</td><td>${it?(cur-o.q).toFixed(1):'–'}</td></tr>`}).join('')}</table></div><p class="hint">*Stock système actuel moins consommation théorique de la période : indicatif pour le test, aucune écriture.</p>`:''}</div>`}
  else{const by={};(D.sd||[]).forEach(x=>by[x[0]]=(by[x[0]]||0)+(+x[2]||0));const ds=[];for(let n=0;n<14;n++)ds.push(iso(new Date(Date.now()+3*36e5-n*864e5)));
-  m.innerHTML=`<div class="card"><h3>Ventes — 14 derniers jours</h3><div class="sc"><table><tr><th>Jour</th><th>Pièces vendues</th></tr>${ds.map(d=>`<tr><td>${d}</td><td class="${by[d]?'':'bad'}">${by[d]?by[d]:'non saisi'}</td></tr>`).join('')}</table></div><p style="margin-top:10px"><a class="l" href="./">Saisir ou importer par Excel (Cuisine → Ventes par date)</a></p></div>`}}
+  m.innerHTML=impCard()+`<div class="card"><h3>Ventes — 14 derniers jours</h3><div class="sc"><table><tr><th>Jour</th><th>Pièces vendues</th></tr>${ds.map(d=>`<tr><td>${d}</td><td class="${by[d]?'':'bad'}">${by[d]?by[d]:'non saisi'}</td></tr>`).join('')}</table></div><p style="margin-top:10px"><a class="l" href="./">Saisie à la main (Cuisine → Ventes par date)</a></p></div>`}}
+
+function xl(){return window.XLSX?Promise.resolve():new Promise((ok,ko)=>{const e=document.createElement('script');e.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';e.onload=()=>ok();e.onerror=ko;document.head.appendChild(e)})}
+const nz=x=>String(x==null?'':x).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9؀-ۿ]+/g,' ').trim();
+function isoD(v){if(v instanceof Date&&!isNaN(v))return iso(new Date(v.getTime()+12*36e5));if(typeof v==='number'&&v>20000&&v<80000)return iso(new Date(Math.round((v-25569)*864e5)));const t=String(v==null?'':v).trim();let m=t.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/);if(m)return m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0');m=t.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/);if(m)return m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');return null}
+const PR=()=>D.rec.filter(r=>r.kind==='product');let IM=null;
+async function tpl(){try{await xl();const X=XLSX,P=PR(),wb=X.utils.book_new();
+ const a=[['Date','Code','Product','Qty']];P.slice(0,3).forEach(r=>a.push([today(),r.code,r.name,'']));
+ const w1=X.utils.aoa_to_sheet(a);w1['!cols']=[{wch:12},{wch:14},{wch:36},{wch:8}];X.utils.book_append_sheet(wb,w1,'Sales');
+ const w2=X.utils.aoa_to_sheet([['Code','Product','Category']].concat(P.map(r=>[r.code,r.name,r.cat||''])));w2['!cols']=[{wch:14},{wch:40},{wch:18}];X.utils.book_append_sheet(wb,w2,'Products');
+ X.writeFile(wb,'OLBA-sales-template.xlsx')}catch(e){alert('Modèle indisponible (connexion).')}}
+async function pick(inp){const f=inp.files&&inp.files[0];inp.value='';if(!f)return;if(f.size>5e6){alert('Fichier trop lourd (5 Mo max).');return}
+ try{await xl();const X=XLSX,wb=X.read(await f.arrayBuffer(),{type:'array',cellDates:true}),A=X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:''});
+ const H=A[0].map(nz),ix=(...k)=>H.findIndex(h=>k.some(x=>h===x||h.startsWith(x)));
+ const iD=ix('date','jour','day'),iC=ix('code'),iN=ix('product','produit','name','nom','item','article'),iQ=ix('qty','quantite','quantity','qte','sold','vendu','count');
+ if(iD<0||iQ<0||(iC<0&&iN<0)){alert('Colonnes attendues : Date, Code ou Product, Qty. Utilise le modèle.');return}
+ const byC={},byN={};PR().forEach(r=>{byC[nz(r.code)]=r.code;byN[nz(r.name)]=r.code});const days={},unk={};let bad=0;const lim=today();
+ for(let r=1;r<A.length;r++){const R=A[r];if(R.every(c=>c===''))continue;const d=isoD(R[iD]);let q=R[iQ];q=typeof q==='number'?q:parseFloat(String(q).replace(',','.'));
+  const code=(iC>=0?byC[nz(R[iC])]:null)||(iN>=0?byN[nz(R[iN])]:null);
+  if(!d||d>lim||d<'2025-01-01'||!isFinite(q)||q<0||q>100000){bad++;continue}
+  if(!code){const k=String(iN>=0&&R[iN]!==''?R[iN]:R[iC]);unk[k]=(unk[k]||0)+q;continue}
+  (days[d]=days[d]||{})[code]=(days[d][code]||0)+q}
+ IM={days,unk:Object.entries(unk).sort((a,b)=>b[1]-a[1]),bad,name:f.name,busy:false};draw()}catch(e){alert('Fichier illisible.')}}
+async function go(){if(!IM||IM.busy)return;const ds=Object.keys(IM.days).sort();if(!ds.length)return;
+ if(!confirm('Importer '+ds.length+' jour(s) ? Pour chaque date du fichier, les ventes du jour sont REMPLACÉES (pas de double comptage). Le stock réel n’est pas modifié.'))return;
+ IM.busy=true;draw();let ok=0,ko=0;
+ for(const d of ds){const p=Object.entries(IM.days[d]).filter(x=>x[1]>0).map(([c,v])=>({code:c,qty:Math.round(v*1000)/1000}));try{await rpc('sday_save',{p_day:d,p});ok++}catch(e){ko++}}
+ IM=null;D.sd=await rpc('sday_range',{p_from:iso(new Date(Date.now()+3*36e5-14*864e5)),p_to:today()}).catch(()=>D.sd);draw();
+ alert(ko?ok+' jour(s) importé(s), '+ko+' en échec (droits de saisie des ventes ou date invalide). Relance si besoin.':'✓ '+ok+' jour(s) importé(s)')}
+function impCard(){let h=`<div class="card"><h3>Importer les ventes (Excel)</h3><p class="hint">Une ligne = une date + un produit (code ou nom) + une quantité. Réimporter une date la remplace : jamais de double comptage.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="b2" onclick="tpl()">⬇ Télécharger le modèle</button><button class="b" onclick="document.getElementById('xf').click()">⬆ Choisir le fichier Excel</button><input id="xf" type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="pick(this)"></div>`;
+ if(IM){const ds=Object.keys(IM.days).sort(),n=ds.reduce((a,d)=>a+Object.keys(IM.days[d]).length,0),t=ds.reduce((a,d)=>a+Object.values(IM.days[d]).reduce((x,y)=>x+y,0),0);
+  h+=`<p style="margin-top:12px"><b>${esc(IM.name)}</b> · ${ds.length} jour(s)${ds.length?' ('+ds[0]+' → '+ds[ds.length-1]+')':''} · ${n} lignes reconnues · total ${Math.round(t)}</p>`;
+  if(IM.unk.length)h+=`<p class="bad hint">⚠ Produits sans recette (ignorés) : ${IM.unk.slice(0,12).map(x=>esc(x[0])+' ('+Math.round(x[1])+')').join(', ')}${IM.unk.length>12?' …':''}</p>`;
+  if(IM.bad)h+=`<p class="hint">⚠ ${IM.bad} ligne(s) invalide(s) ignorée(s) (date ou quantité)</p>`;
+  h+=ds.length?`<button class="b" ${IM.busy?'disabled':''} onclick="go()">${IM.busy?'…':'Importer ces ventes'}</button> <button class="b2" onclick="IM=null;draw()">Annuler</button>`:'<p class="hint">Rien à importer.</p>'}
+ return h+'</div>'}
 load();
 </script></body></html>
