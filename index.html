@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr" dir="ltr"><head><meta name="olba-build" content="20261207d"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="fr" dir="ltr"><head><meta name="olba-build" content="20261207e"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>OLBA Management</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#2b2118"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="OLBA"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
@@ -2803,7 +2803,7 @@ function psBar(){if(1)return '';const mt=myT(),ps=[...new Set(mt.map(t=>t.p))].f
 
 /* Aperçu « Voir comme » = lecture seule : message clair au lieu de « Could not save » */
 {const _al=window.alert.bind(window);window.alert=function(m){try{if(me&&me.pv&&/Could not save|Enregistrement impossible|تعذر الحفظ/.test(String(m)))m=LX('Tu es en mode « Voir comme » : c\'est en lecture seule. Clique « ✕ Quitter », puis refais l\'action avec ton propre profil.','You are in "View as" mode, which is read-only. Click "✕ Exit", then redo the action with your own profile.','وضع المعاينة للقراءة فقط. اضغط خروج ثم أعد المحاولة.')}catch(e){report(e)}return _showAlert(m)}}
-const BUILD='20261207d';
+const BUILD='20261207e';
 let _bchk=0;async function buildCheck(){if(document.hidden||Date.now()-_bchk<120000)return;_bchk=Date.now();try{const r=await fetch(location.pathname+'?b='+Date.now(),{cache:'no-store',headers:{Range:'bytes=0-2047'}});if(!r.ok)return;const t=await r.text(),m=t.match(/name="olba-build" content="([^"]+)"/)||t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD){const a=document.activeElement;if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))return;const _busy=(()=>{try{if(SV.busy||SV.f.photo||SV.f.ref||SV.f.amount)return true;return Object.values(ATT.up).some(l=>l&&l.length)||MIS.busyPh||(MIS.show&&((MIS.f.descr||'').trim()||MIS.f.photos.length))||Object.values(MIS.qf).some(f=>f&&(f.open||f.file||f.vendor||f.amount))}catch(_){return false}})();if(_busy)return;if(_bfresh){location.reload();return}if(!document.getElementById('nvb')){const d=document.createElement('div');d.id='nvb';d.style.cssText='position:fixed;bottom:14px;inset-inline:14px;z-index:99999;background:#3E211B;color:#fff;padding:10px 14px;border-radius:12px;display:flex;gap:10px;align-items:center;justify-content:space-between;box-shadow:0 4px 18px #0005';d.innerHTML='<span>🔄 '+(lang==='ar'?'إصدار جديد متاح':lang==='en'?'New version available':'Nouvelle version disponible')+'</span><button class="b" onclick="location.reload()">'+(lang==='ar'?'تحديث':lang==='en'?'Refresh':'Actualiser')+'</button>';document.body.appendChild(d)}}}catch(_){report(_)}}
 setInterval(buildCheck,180000);let _bfresh=false;document.addEventListener('visibilitychange',()=>{if(document.hidden){_hid=Date.now()}else{_bfresh=Date.now()-(_hid||Date.now())>60000;buildCheck();_bfresh=false}});let _hid=0;
 function goDep(t,k){EMBS[t]=k;go(t)}
@@ -5547,6 +5547,49 @@ async function sdSum(){if(!SD.from||!SD.to||SD.to<SD.from){toast(LX('Choisis une
 async function sdApply(){if(!SD.sum)return;if(!(await cfm(LX('Remplacer les ventes de la période (onglet Ventes) par ce total ? Le stock réel n’est pas modifié.','Replace the period sales (Sales tab) with this total? Real stock is not changed.','استبدال مبيعات الفترة بهذا الإجمالي؟')))) return;
  let nf=0;const _al=window.alert;window.alert=()=>{nf++};try{for(const r of KC.rec.filter(r=>r.kind==='product')){const v=SD.sum[r.code];await kSvS(r.code,v?String(v):'')}}finally{window.alert=_al}
  render();if(nf)toast(LX('Échec partiel : '+nf+' produit(s) non enregistré(s). Réessaie.','Partial failure: '+nf+' product(s) not saved. Try again.','فشل جزئي: '+nf+' منتج لم يُحفظ.'),'er');else toast('✓ '+LX('Ventes de la période mises à jour','Period sales updated','تم تحديث مبيعات الفترة'),'ok')}
+
+/* ===== Import Excel des ventes (par date) ===== */
+const SDI={rows:null,days:null,unk:[],bad:0,name:'',busy:false};
+const sdNorm=x=>String(x==null?'':x).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9؀-ۿ]+/g,' ').trim();
+function sdIso(v){if(v instanceof Date&&!isNaN(v))return new Date(v.getTime()+12*36e5).toISOString().slice(0,10);if(typeof v==='number'&&v>20000&&v<80000)return new Date(Math.round((v-25569)*864e5)).toISOString().slice(0,10);const t=String(v==null?'':v).trim();let m=t.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/);if(m)return m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0');m=t.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/);if(m)return m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');return null}
+async function sdTpl(){try{const X=await xlLib();const P=KC.rec.filter(r=>r.kind==='product');const wb=X.utils.book_new();
+ const t=today();const a=[['Date','Code','Product','Qty']];P.slice(0,3).forEach(r=>a.push([t,r.code,r.name,'']));
+ const w1=X.utils.aoa_to_sheet(a);w1['!cols']=[{wch:12},{wch:14},{wch:36},{wch:8}];X.utils.book_append_sheet(wb,w1,'Sales');
+ const b=[['Code','Product','Category']].concat(P.map(r=>[r.code,r.name,r.cat||'']));const w2=X.utils.aoa_to_sheet(b);w2['!cols']=[{wch:14},{wch:40},{wch:18}];X.utils.book_append_sheet(wb,w2,'Products');
+ X.writeFile(wb,'OLBA-sales-template.xlsx')}catch(e){report(e);toast(LX('Modèle indisponible.','Template unavailable.','القالب غير متاح.'),'er')}}
+async function sdImpFile(inp){const f=inp.files&&inp.files[0];inp.value='';if(!f)return;if(f.size>5e6){toast(LX('Fichier trop lourd (5 Mo max).','File too large (5 MB max).','الملف كبير.'),'er');return}
+ try{const X=await xlLib();const wb=X.read(await f.arrayBuffer(),{type:'array',cellDates:true});const ws=wb.Sheets[wb.SheetNames[0]];const A=X.utils.sheet_to_json(ws,{header:1,raw:true,defval:''});
+ if(A.length<2)throw new Error('empty');
+ const H=A[0].map(sdNorm);const ix=(...k)=>H.findIndex(h=>k.some(x=>h===x||h.startsWith(x)));
+ const iD=ix('date','jour','day','التاريخ'),iC=ix('code'),iN=ix('product','produit','name','nom','item','article'),iQ=ix('qty','quantite','quantity','qte','sold','vendu','count');
+ if(iD<0||iQ<0||(iC<0&&iN<0))throw new Error('cols');
+ const P=KC.rec.filter(r=>r.kind==='product'),byC={},byN={};P.forEach(r=>{byC[sdNorm(r.code)]=r.code;byN[sdNorm(r.name)]=r.code});
+ const days={},unk={};let bad=0,lim=today();
+ for(let r=1;r<A.length;r++){const R=A[r];if(R.every(c=>c===''))continue;const d=sdIso(R[iD]);let q=R[iQ];q=typeof q==='number'?q:parseFloat(String(q).replace(',','.'));
+  const cd=iC>=0?byC[sdNorm(R[iC])]:null,code=cd||(iN>=0?byN[sdNorm(R[iN])]:null);
+  if(!d||d>lim||d<'2025-01-01'||!isFinite(q)||q<0||q>100000){bad++;continue}
+  if(!code){const k=String(iN>=0&&R[iN]!==''?R[iN]:R[iC]);unk[k]=(unk[k]||0)+(isFinite(q)?q:0);continue}
+  (days[d]=days[d]||{})[code]=(days[d][code]||0)+q}
+ SDI.days=days;SDI.unk=Object.entries(unk).sort((a,b)=>b[1]-a[1]);SDI.bad=bad;SDI.name=f.name;render()}
+ catch(e){SDI.days=null;toast(e&&e.message==='cols'?LX('Colonnes attendues : Date, Code ou Produit, Qty. Télécharge le modèle.','Expected columns: Date, Code or Product, Qty. Download the template.','الأعمدة المطلوبة: Date, Code/Product, Qty'):LX('Fichier illisible.','Unreadable file.','ملف غير مقروء.'),'er');report(e)}}
+async function sdImpGo(){const D=SDI.days;if(!D||SDI.busy)return;const ds=Object.keys(D).sort();if(!ds.length)return;
+ if(!(await cfm(LX('Importer '+ds.length+' jour(s) ? Pour chaque date du fichier, les ventes de ce jour sont REMPLACÉES par celles du fichier (pas de double comptage). Le stock réel n’est pas modifié.','Import '+ds.length+' day(s)? For each date in the file, that day’s sales are REPLACED by the file’s (no double counting). Real stock is not changed.','استيراد؟ تُستبدل مبيعات كل يوم.'))))return;
+ SDI.busy=true;render();let ok=0,ko=0;
+ for(const d of ds){const p=Object.entries(D[d]).filter(([c,v])=>v>0).map(([c,v])=>({code:c,qty:Math.round(v*1000)/1000}));
+  try{await rpc('sday_save',{p_who:me.who,p_pin:me.pin,p_day:d,p:p});ok++}catch(e){ko++;report(e)}}
+ SDI.busy=false;SDI.days=null;SD.ok=false;SD.sum=null;render();
+ toast(ko?LX(ok+' jour(s) importé(s), '+ko+' en échec. Relance l’import.',ok+' day(s) imported, '+ko+' failed. Re-run the import.',ok+'/'+ko):'✓ '+LX(ok+' jour(s) importé(s)',ok+' day(s) imported',ok+' يوم'),ko?'er':'ok')}
+function sdImpCard(){const D=SDI.days,E=KC.acc==='edit';if(!E)return '';
+ let h=`<div class="card"><h3 style="margin-top:0">${LX('Importer les ventes depuis Excel','Import sales from Excel','استيراد المبيعات من إكسل')}</h3>
+ <p style="margin:0 0 8px"><a href="purchasing.html" style="color:var(--gold,#b8893a);font-weight:600">→ OLBA Purchasing</a></p><p class="hint">${LX('Une ligne = une date + un produit (code ou nom) + une quantité. Réimporter une date la remplace : jamais de double comptage.','One row = a date + a product (code or name) + a quantity. Re-importing a date replaces it: never double counted.','صف = تاريخ + منتج + كمية. إعادة الاستيراد تستبدل اليوم.')}</p>
+ <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="b2o" onclick="sdTpl()">⬇ ${LX('Télécharger le modèle','Download template','تنزيل القالب')}</button>
+ <label class="b" style="cursor:pointer">⬆ ${LX('Choisir le fichier Excel','Choose Excel file','اختر الملف')}<input type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="sdImpFile(this)"></label></div>`;
+ if(D){const ds=Object.keys(D).sort(),n=ds.reduce((a,d)=>a+Object.keys(D[d]).length,0),tot=ds.reduce((a,d)=>a+Object.values(D[d]).reduce((x,y)=>x+y,0),0);
+  h+=`<div style="margin-top:12px"><b>${esc(SDI.name)}</b> · ${ds.length} ${LX('jour(s)','day(s)','يوم')} (${esc(ds[0]||'')} → ${esc(ds[ds.length-1]||'')}) · ${n} ${LX('lignes reconnues','rows matched','صف')} · ${LX('total','total','المجموع')} ${Math.round(tot)}</div>`;
+  if(SDI.unk.length)h+=`<div class="hint" style="margin-top:8px;color:var(--er,#b3261e)">⚠ ${LX('Produits sans recette (ignorés)','Products without recipe (ignored)','منتجات بلا وصفة')} : ${SDI.unk.slice(0,12).map(x=>esc(x[0])+' ('+Math.round(x[1])+')').join(', ')}${SDI.unk.length>12?' …':''}</div>`;
+  if(SDI.bad)h+=`<div class="hint" style="margin-top:6px">⚠ ${SDI.bad} ${LX('ligne(s) invalide(s) ignorée(s) (date/quantité)','invalid row(s) skipped (date/qty)','صفوف غير صالحة')}</div>`;
+  h+=ds.length?`<button type="button" class="b" style="margin-top:10px" ${SDI.busy?'disabled':''} onclick="sdImpGo()">${SDI.busy?'…':LX('Importer ces ventes','Import these sales','استيراد')}</button> <button type="button" class="b2o" onclick="SDI.days=null;render()">${LX('Annuler','Cancel','إلغاء')}</button>`:`<p class="hint">${LX('Rien à importer.','Nothing to import.','لا شيء.')}</p>`}
+ return h+'</div>'}
 function kSdView(sw){const E=KC.acc==='edit',lim=today();
  if(!SD.d)SD.d=lim;if(!SD.from){SD.from=lim.slice(0,8)+'01';SD.to=lim}
  if(!SD.ok){if(!SD.busy)sdLoad(SD.d);return sw+`<div class="card"><p class="hint">…</p></div>`}
@@ -5554,7 +5597,7 @@ function kSdView(sw){const E=KC.acc==='edit',lim=today();
  const P=KC.rec.filter(r=>r.kind==='product'),q=(SD.q||'').toLowerCase(),L=P.filter(r=>!q||(r.name||'').toLowerCase().includes(q)||(r.code||'').toLowerCase().includes(q));
  const nm=c=>{const r=kRm(c);return r?r.name:c};
  const th=SD.sum?(()=>{const t={};P.forEach(r=>{const n=+SD.sum[r.code]||0;if(n>0){const o={};kFlat(r,n/(kN(r.yield_qty)||1),o);for(const c in o)t[c]=(t[c]||0)+o[c]}});return t})():null;
- return sw+`<div class="card"><h3 style="margin-top:0">${LX('Ventes par date','Sales by date','المبيعات حسب التاريخ')}</h3>
+ return sw+sdImpCard()+`<div class="card"><h3 style="margin-top:0">${LX('Ventes par date','Sales by date','المبيعات حسب التاريخ')}</h3>
  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button type="button" class="b2o" aria-label="${LX('Jour précédent','Previous day','اليوم السابق')}" onclick="sdShift(-1)">‹</button><input type="date" value="${SD.d}" max="${lim}" onchange="sdDate(this.value)"><button type="button" class="b2o" aria-label="${LX('Jour suivant','Next day','اليوم التالي')}" onclick="sdShift(1)">›</button><span class="hint">${LX('Total','Total','الإجمالي')} : <b id="sdtot">${sdTot()}</b></span></div>
  <input type="search" placeholder="${LX('Chercher un produit…','Search a product…','ابحث عن منتج…')}" value="${esc(SD.q)}" oninput="sdFilter(this.value)" style="margin:10px 0;width:100%">
  <div class="scroll"><table><thead><tr><th>${LX('Produit','Product','المنتج')}</th><th>${LX('Vendu','Sold','مباع')}</th></tr></thead><tbody>${L.map(r=>`<tr data-q="${esc(((r.name||'')+' '+(r.code||'')).toLowerCase())}"><td><b>${esc(r.name)}</b><br><small class="hint">${esc(r.code)}</small></td><td><input class="sdq" type="number" inputmode="decimal" min="0" step="any" value="${SD.rows[r.code]!=null?esc(String(SD.rows[r.code])):''}" ${E?'':'disabled'} oninput="sdQ('${esc(jq(r.code))}',this.value)" style="width:90px"></td></tr>`).join('')||`<tr><td colspan="2" class="hint">${LX('Aucun produit.','No product.','لا منتجات.')}</td></tr>`}</tbody></table></div>

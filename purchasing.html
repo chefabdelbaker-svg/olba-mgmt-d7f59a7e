@@ -1,0 +1,53 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>OLBA Purchasing</title>
+<meta name="theme-color" content="#2b2118"><link rel="manifest" href="purchasing.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{--bg:#f6efe3;--ink:#2b2118;--gold:#b8893a;--card:#fffaf1;--line:#e3d6bf;--er:#b23a2a;--ok:#2f7d4f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:var(--ink);color:#f6efe3;padding:12px 14px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
+header img{height:34px}header b{font-size:17px;letter-spacing:.08em;color:var(--gold)}header a{margin-left:auto;color:#f6efe3;font-size:13px}
+nav{display:flex;gap:6px;padding:10px 12px;overflow:auto;background:#efe4d0;border-bottom:1px solid var(--line)}
+nav button{border:1px solid var(--line);background:var(--card);padding:9px 14px;border-radius:999px;font:inherit;white-space:nowrap;min-height:40px}
+nav button.on{background:var(--ink);color:#f6efe3;border-color:var(--ink)}
+main{padding:12px;max-width:980px;margin:auto}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+h3{margin:0 0 8px;color:var(--ink)}.hint{color:#7a6a55;font-size:13px}.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.kpi div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}.kpi b{display:block;font-size:26px;color:var(--gold)}
+table{border-collapse:collapse;width:100%}th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;font-size:14px}th{font-size:12px;color:#7a6a55;text-transform:uppercase}
+.sc{overflow:auto}input,select{font:16px inherit;padding:9px;border:1px solid var(--line);border-radius:10px;background:#fff;min-height:42px}
+.b{background:var(--ink);color:#f6efe3;border:0;border-radius:10px;padding:10px 16px;font:inherit;min-height:42px;cursor:pointer}.b2{background:transparent;color:var(--ink);border:1px solid var(--ink);border-radius:10px;padding:10px 16px;min-height:42px;font:inherit;cursor:pointer}
+.bad{color:var(--er);font-weight:600}.good{color:var(--ok)}a.l{color:var(--gold)}
+</style></head><body>
+<header><img src="olba-logo.png" alt="OLBA" onerror="this.style.display='none'"><b>OLBA PURCHASING</b><a href="./">← OLBA Management</a></header>
+<nav id="nv"></nav><main id="m"><div class="card">…</div></main>
+<script>
+const U='https://qpyjoieakvlbvybohrgq.supabase.co/rest/v1/rpc/',K='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFweWpvaWVha3ZsYnZ5Ym9ocmdxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAxMjQ3NTcsImV4cCI6MjA5NTcwMDc1N30.6qMbfsCwpTnaevGwULKvIUaXNrt0g5jnZy90G2S_BgI';
+let me=null;try{me=JSON.parse(localStorage.getItem('olba-mgmt-me')||'null')}catch(e){}
+const esc=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function rpc(fn,b){const r=await fetch(U+fn,{method:'POST',headers:{apikey:K,Authorization:'Bearer '+K,'Content-Type':'application/json'},body:JSON.stringify(Object.assign({p_who:me.who,p_pin:me.pin},b||{}))});if(!r.ok)throw new Error(fn+' '+r.status);return r.json()}
+const T={home:'Accueil',stock:'Stock',use:'Consommation théorique',sales:'Ventes'};let tab='home',S={q:'',from:'',to:''},D=null,ERR='';
+const iso=d=>d.toISOString().slice(0,10),today=()=>iso(new Date(Date.now()+3*36e5));
+function nav(){document.getElementById('nv').innerHTML=Object.entries(T).map(([k,v])=>`<button class="${k===tab?'on':''}" onclick="tab='${k}';draw()">${v}</button>`).join('')}
+async function load(){if(!me||!me.who){document.getElementById('m').innerHTML=`<div class="card"><h3>Connexion requise</h3><p>Ouvre d’abord <a class="l" href="./">OLBA Management</a>, connecte-toi, puis reviens ici.</p></div>`;return}
+ try{const [st,kit]=await Promise.all([rpc('stk_list'),rpc('kit_list')]);D={items:st.items||[],rec:(kit.recipes||[]),ing:kit.ing||[]};
+  const t=today();S.to=t;S.from=t.slice(0,8)+'01';const fr=new Date(Date.now()+3*36e5-14*864e5);D.sd=await rpc('sday_range',{p_from:iso(fr),p_to:t}).catch(()=>null)}
+ catch(e){ERR='Accès refusé ou indisponible pour ton profil (Stock/Cuisine).'}draw()}
+const lvl=i=>{const c=+i.cur_qty||0,m=+i.min_qty||0;return c<=0&&m>0?2:(m>0&&c<m?1:0)};
+function flat(r,m,o,dp){dp=dp||0;if(dp>6)return;const y=+r.yield_qty||1;(r.ingredients||[]).forEach(l=>{if(l.t==='i')o[l.c]=(o[l.c]||0)+m*(+l.q||0);else{const x=D.rec.find(z=>z.code===l.c);if(x)flat(x,m*(+l.q||0)/((+x.yield_qty)||1),o,dp+1)}})}
+async function theo(){const sd=await rpc('sday_range',{p_from:S.from,p_to:S.to});const tot={},days=new Set();(sd||[]).forEach(x=>{tot[x[1]]=(tot[x[1]]||0)+(+x[2]||0);days.add(x[0])});
+ const use={},nr=[];for(const c in tot){const r=D.rec.find(z=>z.code===c&&z.kind==='product');if(!r){nr.push(c);continue}const o={};flat(r,tot[c]/((+r.yield_qty)||1),o);for(const k in o)use[k]=(use[k]||0)+o[k]}
+ const out={};D.ing.forEach(g=>{if(!use[g.c])return;const f=(g.u==='g'||g.u==='ml')?1000:1,q=use[g.c]/((+g.y)||1)/f,sk=g.sc||g.c;out[sk]=out[sk]||{name:g.n,q:0,sc:g.sc};out[sk].q+=q});
+ S.res={out,days:days.size,nr};draw()}
+function draw(){nav();const m=document.getElementById('m');if(ERR){m.innerHTML=`<div class="card bad">${ERR}</div>`;return}if(!D){m.innerHTML='<div class="card">…</div>';return}
+ const I=D.items;
+ if(tab==='home'){const lo=I.filter(i=>lvl(i)>0).sort((a,b)=>lvl(b)-lvl(a)),nl=D.ing.filter(g=>!g.sc).length,dn=D.sd?new Set(D.sd.map(x=>x[0])).size:null;
+  m.innerHTML=`<div class="kpi"><div><b>${I.length}</b>articles en stock</div><div><b class="${lo.length?'bad':''}">${lo.length}</b>sous le minimum</div><div><b>${dn==null?'–':dn+'/14'}</b>jours de ventes saisis (14 j)</div><div><b>${nl}</b>ingrédients sans lien stock</div></div>
+  <div class="card" style="margin-top:12px"><h3>À commander / à surveiller</h3>${lo.length?`<div class="sc"><table><tr><th>Article</th><th>Stock</th><th>Min</th></tr>${lo.slice(0,40).map(i=>`<tr><td>${esc(i.name)}</td><td class="${lvl(i)==2?'bad':''}">${(+i.cur_qty||0).toFixed(1)} ${esc(i.unit)}</td><td>${esc(i.min_qty)}</td></tr>`).join('')}</table></div>`:'<p class="good">Rien sous le minimum.</p>'}</div>
+  <div class="card"><h3>Test de 2 semaines</h3><p class="hint">Les ventes (saisie ou Excel) alimentent le stock <b>théorique</b> (onglet Consommation). Le stock réel n’est pas modifié. Compare chaque dimanche avec l’inventaire.</p></div>
+  <div class="card"><h3>Raccourcis (OLBA Management)</h3><a class="l" href="./">Achats · Production · Commandes · Fournisseurs · Cuisine</a></div>`}
+ else if(tab==='stock'){const q=S.q.toLowerCase();const L=I.filter(i=>!q||(i.name||'').toLowerCase().includes(q)||(i.code||'').toLowerCase().includes(q));
+  m.innerHTML=`<div class="card"><input type="search" placeholder="Chercher un article…" value="${esc(S.q)}" oninput="S.q=this.value;draw();this.focus()" style="width:100%;margin-bottom:10px"><div class="sc"><table><tr><th>Article</th><th>Stock</th><th>Min</th></tr>${L.slice(0,300).map(i=>`<tr><td>${esc(i.name)}</td><td class="${lvl(i)?'bad':''}">${(+i.cur_qty||0).toFixed(1)} ${esc(i.unit)}</td><td>${esc(i.min_qty==null?'':i.min_qty)}</td></tr>`).join('')}</table></div></div>`}
+ else if(tab==='use'){const r=S.res;m.innerHTML=`<div class="card"><h3>Consommation théorique</h3><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="date" value="${S.from}" max="${today()}" onchange="S.from=this.value"><span>→</span><input type="date" value="${S.to}" max="${today()}" onchange="S.to=this.value"><button class="b" onclick="theo().catch(e=>alert('Calcul impossible (92 jours max).'))">Calculer</button></div>
+  ${r?`<p class="hint">${r.days} jour(s) de ventes dans la période${r.nr.length?` · <span class="bad">${r.nr.length} produit(s) sans recette ignoré(s)</span>`:''}</p><div class="sc"><table><tr><th>Article</th><th>Théorique</th><th>Stock actuel</th><th>Reste théorique*</th></tr>${Object.values(r.out).sort((a,b)=>b.q-a.q).slice(0,150).map(o=>{const it=I.find(i=>i.code===o.sc);const cur=it?+it.cur_qty||0:null;return `<tr><td>${esc(o.name)}</td><td>${o.q.toFixed(2)} ${it?esc(it.unit):''}</td><td>${it?cur.toFixed(1):'–'}</td><td>${it?(cur-o.q).toFixed(1):'–'}</td></tr>`}).join('')}</table></div><p class="hint">*Stock système actuel moins consommation théorique de la période : indicatif pour le test, aucune écriture.</p>`:''}</div>`}
+ else{const by={};(D.sd||[]).forEach(x=>by[x[0]]=(by[x[0]]||0)+(+x[2]||0));const ds=[];for(let n=0;n<14;n++)ds.push(iso(new Date(Date.now()+3*36e5-n*864e5)));
+  m.innerHTML=`<div class="card"><h3>Ventes — 14 derniers jours</h3><div class="sc"><table><tr><th>Jour</th><th>Pièces vendues</th></tr>${ds.map(d=>`<tr><td>${d}</td><td class="${by[d]?'':'bad'}">${by[d]?by[d]:'non saisi'}</td></tr>`).join('')}</table></div><p style="margin-top:10px"><a class="l" href="./">Saisir ou importer par Excel (Cuisine → Ventes par date)</a></p></div>`}}
+load();
+</script></body></html>
